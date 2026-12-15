@@ -122,20 +122,21 @@ public class UDPClient : MonoBehaviour
         }
     }
 
+
     void OnGUI()
     {
         GUI.Label(
-            new Rect(20, 20, 400, 30),
+            new Rect(20, 120, 400, 30),
             "JOGO DA VELHA - CLIENT 1"
         );
 
         GUI.Label(
-            new Rect(20, 55, 400, 30),
+            new Rect(20, 155, 400, 30),
             conectado ? "Conectado como: " + meuSimbolo : "Conectando..."
         );
 
         GUI.Label(
-            new Rect(20, 85, 400, 30),
+            new Rect(20, 185, 400, 30),
             "Jogadores conectados: " + quantidadeJogadores + "/2"
         );
 
@@ -151,7 +152,7 @@ public class UDPClient : MonoBehaviour
             mensagem = turno == meuSimbolo ? "Sua vez!" : "Vez do adversario";
 
         GUI.Label(
-            new Rect(20, 120, 400, 30),
+            new Rect(20, 220, 400, 30),
             mensagem
         );
 
@@ -165,7 +166,7 @@ public class UDPClient : MonoBehaviour
                 : tabuleiro[i].ToString();
 
             if (GUI.Button(
-                new Rect(20 + coluna * 80, 160 + linha * 80, 75, 75),
+                new Rect(20 + coluna * 80, 260 + linha * 80, 75, 75),
                 texto
             ))
             {
@@ -176,7 +177,7 @@ public class UDPClient : MonoBehaviour
         if (resultado != 'N')
         {
             if (GUI.Button(
-                new Rect(20, 410, 230, 40),
+                new Rect(20, 510, 230, 40),
                 "Jogar novamente"
             ))
             {
@@ -184,6 +185,7 @@ public class UDPClient : MonoBehaviour
             }
         }
     }
+
 
     void OnDestroy()
     {

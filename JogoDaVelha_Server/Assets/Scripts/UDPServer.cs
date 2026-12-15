@@ -225,18 +225,17 @@ public class UDPServer : MonoBehaviour
         servidor.Send(dados, dados.Length, destino);
     }
 
+
     void OnGUI()
     {
-        GUI.Label(
-            new Rect(20, 20, 400, 30),
-            "SERVIDOR UDP - JOGO DA VELHA"
-        );
+        GUI.Box(new Rect(10, 10, 250, 80), "SERVIDOR UDP");
 
         GUI.Label(
-            new Rect(20, 50, 400, 30),
+            new Rect(25, 40, 220, 30),
             "Jogadores conectados: " + jogadores.Count + "/2"
         );
     }
+
 
     void OnDestroy()
     {
