@@ -7,7 +7,7 @@ using System.Text;
 public class UDPClient : MonoBehaviour
 {
     [Header("Configuração da rede")]
-    public string ipServidor = "127.0.0.1";
+    public string ipServidor = "10.57.1.104";
     public int portaServidor = 7777;
 
     private UdpClient cliente;

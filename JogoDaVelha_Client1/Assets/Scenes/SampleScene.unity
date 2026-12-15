@@ -386,7 +386,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de5e404c7b7577447b3447816d74536a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UDPClient
-  ipServidor: 127.0.0.1
+  ipServidor: 10.57.1.104
   portaServidor: 7777
 --- !u!4 &1429874516
 Transform:
