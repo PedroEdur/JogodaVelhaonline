@@ -6,8 +6,7 @@ using System.Text;
 
 public class UDPClient : MonoBehaviour
 {
-    [Header("Configuração da rede")]
-    public string ipServidor = "127.0.0.1";
+    public string ipServidor = "10.57.1.104";
     public int portaServidor = 7777;
 
     private UdpClient cliente;
@@ -16,232 +15,170 @@ public class UDPClient : MonoBehaviour
     private char meuSimbolo = '-';
     private char turno = 'X';
     private char resultado = 'N';
+    private string tabuleiro = "---------";
 
-    private char[] tabuleiro = new char[9];
-
-    private int jogadoresConectados = 0;
-
+    private int quantidadeJogadores = 0;
     private bool conectado = false;
-    private bool servidorCheio = false;
-
-    private float proximoEnvio;
+    private float tempoEnvio = 0;
 
     void Start()
     {
-        for (int i = 0; i < 9; i++)
-            tabuleiro[i] = '-';
-
         try
         {
-            cliente = new UdpClient();
-
             servidor = new IPEndPoint(
                 IPAddress.Parse(ipServidor),
                 portaServidor
             );
 
+            cliente = new UdpClient();
+            cliente.Client.Blocking = false;
+
             Debug.Log("Cliente iniciado!");
         }
         catch (System.Exception e)
         {
-            Debug.LogError("Erro no cliente: " + e.Message);
+            Debug.LogError("Erro ao iniciar cliente: " + e.Message);
         }
     }
 
     void Update()
     {
-        if (cliente == null)
-            return;
+        if (cliente == null) return;
 
-        if (!conectado && !servidorCheio &&
-            Time.time >= proximoEnvio)
+        // Tenta conectar ao servidor
+        if (!conectado && Time.time >= tempoEnvio)
         {
-            Enviar("HELLO");
-
-            proximoEnvio = Time.time + 1f;
+            EnviarMensagem("HELLO");
+            tempoEnvio = Time.time + 1f;
         }
 
-        while (cliente.Available > 0)
+        // Recebe mensagens do servidor
+        try
         {
-            IPEndPoint origem = new IPEndPoint(
-                IPAddress.Any, 0
-            );
+            while (cliente.Available > 0)
+            {
+                IPEndPoint origem = new IPEndPoint(
+                    IPAddress.Any, 0
+                );
 
-            byte[] dados = cliente.Receive(ref origem);
+                byte[] dados = cliente.Receive(ref origem);
+                string mensagem = Encoding.UTF8.GetString(dados);
 
-            string mensagem = Encoding.UTF8.GetString(dados);
-
-            ProcessarMensagem(mensagem);
+                ProcessarMensagem(mensagem);
+            }
         }
+        catch (SocketException e)
+        {
+            Debug.LogWarning("Erro de comunicação: " + e.Message);
+        }
+    }
+
+    void EnviarMensagem(string mensagem)
+    {
+        byte[] dados = Encoding.UTF8.GetBytes(mensagem);
+        cliente.Send(dados, dados.Length, servidor);
     }
 
     void ProcessarMensagem(string mensagem)
     {
         string[] partes = mensagem.Split('|');
 
-        if (partes[0] == "WELCOME" && partes.Length >= 2)
+        if (partes[0] == "WELCOME")
         {
             meuSimbolo = partes[1][0];
             conectado = true;
 
-            Debug.Log("Conectado! Você é o jogador " + meuSimbolo);
+            Debug.Log("Conectado como jogador " + meuSimbolo);
         }
         else if (partes[0] == "FULL")
         {
-            servidorCheio = true;
-            Debug.LogWarning("Servidor cheio!");
+            Debug.Log("Servidor cheio!");
         }
-        else if (partes[0] == "STATE" && partes.Length == 5)
+        else if (partes[0] == "STATE")
         {
             turno = partes[1][0];
             resultado = partes[2][0];
-
-            if (partes[3].Length == 9)
-            {
-                for (int i = 0; i < 9; i++)
-                    tabuleiro[i] = partes[3][i];
-            }
-
-            int.TryParse(partes[4], out jogadoresConectados);
+            tabuleiro = partes[3];
+            quantidadeJogadores = int.Parse(partes[4]);
         }
-    }
-
-    void Enviar(string mensagem)
-    {
-        byte[] dados = Encoding.UTF8.GetBytes(mensagem);
-
-        cliente.Send(
-            dados,
-            dados.Length,
-            servidor
-        );
     }
 
     void Jogar(int indice)
     {
-        if (!conectado)
-            return;
+        if (!conectado) return;
+        if (quantidadeJogadores < 2) return;
+        if (resultado != 'N') return;
+        if (turno != meuSimbolo) return;
+        if (tabuleiro[indice] != '-') return;
 
-        if (jogadoresConectados < 2)
-            return;
-
-        if (resultado != 'N')
-            return;
-
-        if (turno != meuSimbolo)
-            return;
-
-        if (tabuleiro[indice] != '-')
-            return;
-
-        Enviar("MOVE|" + indice);
+        EnviarMensagem("MOVE|" + indice);
     }
 
     void Reiniciar()
     {
         if (conectado && resultado != 'N')
         {
-            Enviar("RESET");
+            EnviarMensagem("RESET");
         }
     }
 
     void OnGUI()
     {
-        GUIStyle titulo = new GUIStyle(GUI.skin.label);
-        titulo.fontSize = 26;
-        titulo.alignment = TextAnchor.MiddleCenter;
-        titulo.fontStyle = FontStyle.Bold;
-
         GUI.Label(
-            new Rect(0, 20, Screen.width, 45),
-            "JOGO DA VELHA ONLINE",
-            titulo
+            new Rect(20, 20, 400, 30),
+            "JOGO DA VELHA - CLIENT 1"
         );
 
         GUI.Label(
-            new Rect(20, 75, 400, 30),
-            conectado
-                ? "Você é: " + meuSimbolo
-                : servidorCheio
-                    ? "Servidor cheio!"
-                    : "Conectando ao servidor..."
+            new Rect(20, 55, 400, 30),
+            conectado ? "Conectado como: " + meuSimbolo : "Conectando..."
         );
 
         GUI.Label(
-            new Rect(20, 105, 400, 30),
-            "Jogadores: " + jogadoresConectados + "/2"
+            new Rect(20, 85, 400, 30),
+            "Jogadores conectados: " + quantidadeJogadores + "/2"
         );
 
-        string mensagemStatus;
+        string mensagem = "";
 
-        if (!conectado)
-            mensagemStatus = "Aguardando conexão...";
-        else if (jogadoresConectados < 2)
-            mensagemStatus = "Aguardando outro jogador...";
-        else if (resultado == 'X')
-            mensagemStatus = "Jogador X venceu!";
-        else if (resultado == 'O')
-            mensagemStatus = "Jogador O venceu!";
-        else if (resultado == 'D')
-            mensagemStatus = "Empate!";
-        else if (turno == meuSimbolo)
-            mensagemStatus = "Sua vez de jogar!";
+        if (quantidadeJogadores < 2)
+            mensagem = "Aguardando outro jogador...";
+        else if (resultado == 'X' || resultado == 'O')
+            mensagem = "Vencedor: " + resultado;
+        else if (resultado == 'E')
+            mensagem = "Empate!";
         else
-            mensagemStatus = "Vez do jogador " + turno;
+            mensagem = turno == meuSimbolo ? "Sua vez!" : "Vez do adversario";
 
         GUI.Label(
-            new Rect(0, 145, Screen.width, 35),
-            mensagemStatus,
-            titulo
+            new Rect(20, 120, 400, 30),
+            mensagem
         );
-
-        float tamanho = Mathf.Min(
-            110f,
-            (Screen.width - 80f) / 3f,
-            (Screen.height - 240f) / 3f
-        );
-
-        float inicioX = (Screen.width - tamanho * 3) / 2;
-        float inicioY = 200;
-
-        GUIStyle casa = new GUIStyle(GUI.skin.button);
-        casa.fontSize = 42;
-        casa.fontStyle = FontStyle.Bold;
 
         for (int i = 0; i < 9; i++)
         {
-            int linha = i / 3;
             int coluna = i % 3;
+            int linha = i / 3;
 
-            Rect area = new Rect(
-                inicioX + coluna * tamanho,
-                inicioY + linha * tamanho,
-                tamanho - 4,
-                tamanho - 4
-            );
+            string texto = tabuleiro[i] == '-'
+                ? ""
+                : tabuleiro[i].ToString();
 
-            GUI.enabled =
-                conectado &&
-                jogadoresConectados == 2 &&
-                resultado == 'N' &&
-                turno == meuSimbolo &&
-                tabuleiro[i] == '-';
-
-            if (GUI.Button(area, tabuleiro[i] == '-' ? "" : tabuleiro[i].ToString(), casa))
+            if (GUI.Button(
+                new Rect(20 + coluna * 80, 160 + linha * 80, 75, 75),
+                texto
+            ))
             {
                 Jogar(i);
             }
         }
 
-        GUI.enabled = true;
-
-        if (resultado != 'N' && conectado)
+        if (resultado != 'N')
         {
             if (GUI.Button(
-                new Rect(Screen.width / 2 - 90,
-                inicioY + tamanho * 3 + 20,
-                180, 45),
-                "Jogar novamente"))
+                new Rect(20, 410, 230, 40),
+                "Jogar novamente"
+            ))
             {
                 Reiniciar();
             }
@@ -253,7 +190,6 @@ public class UDPClient : MonoBehaviour
         if (cliente != null)
         {
             cliente.Close();
-            cliente = null;
         }
     }
 }
